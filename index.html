@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fahmy EMPIRE — المكتب الافتراضي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-label="Fahmy EMPIRE">
+      <span class="mark-a">Fahmy</span>
+      <span class="mark-b">EMPIRE</span>
+    </div>
+    <span class="brand-divider"></span>
+    <div class="brand-text">
+      <div class="brand-title">مقر فاهمي إمباير الافتراضي</div>
+      <div class="brand-sub">Fahmy EMPIRE · ست أقسام وعشرة أشخاص في مكتب واحد</div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="clock" id="clock">٦:٠٠:٠٠ م</span>
+    <span class="pill"><i class="dot dot-amber"></i><b>شغال</b><em id="c-working">٠</em></span>
+    <span class="pill"><i class="dot dot-grey"></i><b>مستني</b><em id="c-waiting">٠</em></span>
+    <span class="pill"><i class="dot dot-green"></i><b>خلص</b><em id="c-done">٠</em></span>
+    <span class="pill"><i class="dot dot-red"></i><b>فاضين</b><em id="c-idle">١٠</em></span>
+  </div>
+</header>
+
+<main class="stage">
+
+  <!-- ============ LEFT RAIL: the two rooms ============ -->
+  <aside class="rail">
+    <section class="room kitchen" data-room="kitchen">
+      <div class="room-floor"></div>
+      <div class="counter">
+        <span class="sink"></span>
+        <span class="stove"><i></i></span>
+      </div>
+      <div class="table-round">
+        <span class="plate p1"></span>
+        <span class="plate p2"></span>
+      </div>
+      <span class="stool s1"></span>
+      <span class="stool s2"></span>
+      <span class="stool s3"></span>
+      <span class="stool s4"></span>
+      <div class="room-label">المطبخ</div>
+    </section>
+
+    <section class="room meeting" data-room="meeting">
+      <div class="room-floor"></div>
+      <div class="table-oval">
+        <span class="notebook n1"></span>
+        <span class="notebook n2"></span>
+      </div>
+      <span class="chair c1"></span>
+      <span class="chair c2"></span>
+      <span class="chair c3"></span>
+      <span class="chair c4"></span>
+      <span class="chair c5"></span>
+      <span class="chair c6"></span>
+      <span class="chair c7"></span>
+      <span class="chair c8"></span>
+      <div class="room-label">الاجتماعات</div>
+    </section>
+  </aside>
+
+  <!-- ============ CENTRE: the floor ============ -->
+  <section class="floor" id="floor">
+    <div class="planks"></div>
+    <div class="vignette"></div>
+    <div class="ceiling"><i></i><i></i><i></i></div>
+
+    <div class="slab"><span class="slab-a">Fahmy</span><span class="slab-b">EMPIRE</span></div>
+
+    <!-- department bays, RTL: right column first -->
+    <div class="bay" data-dept="ads">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">الدعاية والإعلان</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+    <div class="bay" data-dept="crypto">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">التداول في العملات الرقمية</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+    <div class="bay" data-dept="video">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">مونتاج فيديوهات يوتيوب</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+    <div class="bay" data-dept="merch">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">البضائع والمتجر</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+    <div class="bay" data-dept="ops">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">العمليات</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+    <div class="bay" data-dept="meetings">
+      <span class="bay-screen"></span><span class="bay-screen alt"></span>
+      <span class="bay-label">الاجتماعات</span>
+      <span class="bay-bars"><i></i><i></i></span>
+      <span class="bay-plant"></span>
+    </div>
+
+    <!-- seats under / over each bay -->
+    <span class="seat" data-seat="ads-0"></span>
+    <span class="seat" data-seat="ads-1"></span>
+    <span class="seat" data-seat="crypto-0"></span>
+    <span class="seat" data-seat="crypto-1"></span>
+    <span class="seat" data-seat="video-0"></span>
+    <span class="seat" data-seat="video-1"></span>
+    <span class="seat" data-seat="merch-0"></span>
+    <span class="seat" data-seat="merch-1"></span>
+    <span class="seat" data-seat="ops-0"></span>
+    <span class="seat" data-seat="ops-1"></span>
+    <span class="seat" data-seat="meetings-0"></span>
+    <span class="seat" data-seat="meetings-1"></span>
+
+    <span class="plant p-tl"></span>
+    <span class="plant p-tr"></span>
+    <span class="plant p-bl"></span>
+    <span class="plant p-br"></span>
+
+    <div class="floor-cards" id="floorCards"></div>
+  </section>
+
+  <!-- ============ RIGHT PANEL ============ -->
+  <aside class="panel">
+    <section class="card composer">
+      <div class="card-head"><h2>تاسك جديد</h2></div>
+      <textarea id="taskText" rows="3" placeholder="اكتب التاسك... مثال: تصميم ٣ بوستات لعرض الجمعة"></textarea>
+      <div class="selects">
+        <div class="select-wrap">
+          <select id="assignee">
+            <option value="auto">تقائي — أنسب حد</option>
+          </select>
+        </div>
+        <div class="select-wrap">
+          <select id="duration">
+            <option value="1">دقيقة</option>
+            <option value="5">٥ دقايق</option>
+            <option value="15">١٥ دقيقة</option>
+            <option value="30">٣٠ دقيقة</option>
+            <option value="60">ساعة</option>
+          </select>
+        </div>
+      </div>
+      <button class="send" id="sendRun"><i class="dot dot-red"></i>ابعت للتنفيذ</button>
+      <button class="send-ghost" id="sendSim">شغّلها هنا (محاكاة في المكتب)</button>
+      <p class="helper">«ابعت للتنفيذ» بيطلّع التاسك للشيت والنتيجة بترجع هنا. «شغّلها هنا» حركة جوه المكتب بس. «تقائي» بيختار أقرب حد فاضي في القسم حسب الكلام.</p>
+      <p class="bridge-note" id="bridgeNote">التنفيذ الحقيقي لسه مش متوصل — استخدم «شغّلها هنا» لحد ما الربط يتم.</p>
+      <button class="wa-link" id="sendWa">أو ابعت التاسك على واتساب</button>
+    </section>
+
+    <section class="card tasks">
+      <div class="card-head">
+        <h2>التاسكات <span class="badge" id="taskCount">٠</span></h2>
+        <button class="link" id="clearDone">امسح اللي خلص</button>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="all">الكل</button>
+        <button class="tab" data-tab="working">شغال</button>
+        <button class="tab" data-tab="waiting">مستني</button>
+        <button class="tab" data-tab="done">خلص</button>
+      </div>
+      <div class="task-list" id="taskList"></div>
+      <p class="sim-note">الحركة والعدادات جوه المكتب محاكاة للعرض — التنفيذ الحقيقي بيتطلب من برّه على واتساب.</p>
+    </section>
+  </aside>
+
+  <div class="people-layer" id="peopleLayer" aria-hidden="true"></div>
+  <div class="toast" id="toast"><i class="dot dot-red"></i><span id="toastText"></span></div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
