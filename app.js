@@ -110,13 +110,18 @@ class BridgeTaskStore {
   constructor(url, token) { this.url = url; this.token = token; }
   async _call(action, payload = {}) {
     const body = { action, token: this.token, code: ownerCode, ...payload };
+    /* Apps Script reads its parameters from the form body, not from a JSON
+       payload, so the call goes out as a form POST with the JSON also carried
+       in `payload` for the sheet side to parse. */
+    const form = new URLSearchParams({
+      action,
+      token: this.token,
+      code: ownerCode || '',
+      payload: JSON.stringify(body),
+    });
     let data = null;
     try {
-      const res = await fetch(this.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body),
-      });
+      const res = await fetch(this.url, { method: 'POST', body: form });
       if (!res.ok) throw new Error('bridge ' + res.status);
       data = await res.json();
     } catch (err) {
