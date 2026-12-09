@@ -30,8 +30,10 @@ const CONFIG = {
     clearDone()                   -> void
 
   Task: { id, text, personId, minutes, status, createdAt,
-          startedAt, doneAt, result, note }
+          startedAt, doneAt, result, note, source }
   status: 'working' | 'waiting' | 'sent' | 'done'
+  source: 'site' (created here) | 'instinct' (created on Instinct's side,
+          arrives through the bridge once it is connected)
 */
 
 class LocalTaskStore {
@@ -55,6 +57,7 @@ class LocalTaskStore {
       doneAt: null,
       result: null,
       note: input.note || '',
+      source: input.source === 'instinct' ? 'instinct' : 'site',
     };
     rows.unshift(task);
     this._write(rows);
@@ -93,23 +96,33 @@ class LocalTaskStore {
    The endpoint also owns the task status once a task is out: the site only
    polls `list` and renders whatever comes back, so a finished task arrives
    with status:'done' and a `result` to show on the card and in the panel. */
+/* Rows coming back from the sheet may or may not carry `source`. On `list` a
+   row with no label is treated as the sheet's own work ('instinct'), because
+   that is where tasks made on Instinct's side come from; a row this page just
+   created stays 'site'. The sheet should echo the field back when it can. */
+const normTask = (t, fallback = 'instinct') => (t
+  ? { ...t, source: t.source === 'site' || t.source === 'instinct' ? t.source : fallback }
+  : t);
+
+const knownSource = (id) => ((tasks.find(t => t.id === id) || {}).source) || 'site';
+
 class BridgeTaskStore {
   constructor(url, token) { this.url = url; this.token = token; }
   async _call(action, payload = {}) {
     const res = await fetch(this.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token: this.token, ...payload }),
+      body: JSON.stringify({ action, token: this.token, code: ownerCode, ...payload }),
     });
     if (!res.ok) throw new Error('bridge ' + res.status);
     const data = await res.json();
     if (data && data.error) throw new Error(data.error);
     return data || {};
   }
-  async list() { return (await this._call('list')).tasks || []; }
-  async create(input) { return (await this._call('create', { task: input })).task; }
-  async update(id, patch) { return (await this._call('update', { id, patch })).task; }
-  async attachResult(id, result) { return (await this._call('result', { id, result })).task; }
+  async list() { return ((await this._call('list')).tasks || []).map(normTask); }
+  async create(input) { return normTask((await this._call('create', { task: input })).task, 'site'); }
+  async update(id, patch) { return normTask((await this._call('update', { id, patch })).task, knownSource(id)); }
+  async attachResult(id, result) { return normTask((await this._call('result', { id, result })).task, knownSource(id)); }
   async remove(id) { await this._call('remove', { id }); }
   async clearDone() { await this._call('clearDone'); }
 }
@@ -195,6 +208,65 @@ const norm = s => (s || '')
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- 4b. the owner lock ----------
+   The page is public, so the panel is shut to anyone without the owner's four
+   digits. The code is never written in this file: he sets it on his device the
+   first time and it stays in localStorage. Once the bridge is connected the
+   same code rides on every call and the sheet decides whether it is right. */
+
+const LOCK_KEY = 'fahmy-empire-owner-code';
+let ownerCode = '';
+let unlocked = false;
+
+function storedCode() { try { return localStorage.getItem(LOCK_KEY) || ''; } catch { return ''; } }
+function saveCode(c) { try { localStorage.setItem(LOCK_KEY, c); } catch {} }
+function lockIsSetting() { return !storedCode(); }
+
+function renderLock() {
+  const lock = $('#lock');
+  if (!lock) return;
+  lock.hidden = unlocked;
+  $('#composerCard').hidden = !unlocked;
+  $('#tasksCard').hidden = !unlocked;
+  if (unlocked) return;
+  const setting = lockIsSetting();
+  $('#lockTitle').textContent = setting ? 'اعمل كود ٤ أرقام' : 'دخل الكود';
+  $('#lockGo').textContent = setting ? 'احفظ وافتح' : 'افتح';
+  $('#lockNote').textContent = setting
+    ? 'المكتب مفتوح لأي حد عنده اللينك، لكن التاسكات والنتايج بتاعتك لوحدك. الكود ده بيتخزن على الجهاز ده.'
+    : 'التاسكات مقفولة. دخل الكود اللي عملته على الجهاز ده.';
+  $('#lockBridge').textContent = usingBridge
+    ? ''
+    : 'الربط لسه مش متوصل — القفل شغال على الجهاز ده بس.';
+}
+
+function relock(msg) {
+  unlocked = false;
+  ownerCode = '';
+  tasks = [];
+  renderList();
+  renderCards();
+  updateDynamic();
+  renderLock();
+  if (msg) $('#lockErr').textContent = msg;
+}
+
+async function submitLock() {
+  const code = $('#lockCode').value
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[^0-9]/g, '')
+    .slice(0, 4);
+  if (code.length !== 4) { $('#lockErr').textContent = '٤ أرقام بالظبط'; return; }
+  if (lockIsSetting()) saveCode(code);
+  else if (code !== storedCode()) { $('#lockErr').textContent = 'الكود مش صح'; return; }
+  ownerCode = code;
+  unlocked = true;
+  $('#lockCode').value = '';
+  $('#lockErr').textContent = '';
+  renderLock();
+  await refresh();
+}
 
 const stageEl = $('.stage');
 const floorEl = $('#floor');
@@ -510,13 +582,14 @@ async function sendTask(mode) {
 
   if (mode === 'run') {
     try {
-      await store.create({ text, personId: person.id, minutes, status: 'sent', via: 'sheet' });
+      await store.create({ text, personId: person.id, minutes, status: 'sent', via: 'sheet', source: 'site' });
       textEl.value = '';
       await refresh();
       toast(`التاسك اتبعت للتنفيذ — ${person.name}، ${person.role}`);
       if (p) { goTo(p, p.home); say(p, 'مستني النتيجة'); }
     } catch (err) {
-      toast('الربط رفض التاسك — جرب تاني');
+      if (String(err && err.message) === 'bad_code') relock('السيرفر رفض الكود');
+      else toast('الربط رفض التاسك — جرب تاني');
     }
     return;
   }
@@ -524,7 +597,7 @@ async function sendTask(mode) {
   if (mode === 'wa') {
     const link = `https://wa.me/${CONFIG.waNumber}?text=${encodeURIComponent(waMessage(text, person))}`;
     window.open(link, '_blank', 'noopener');
-    await store.create({ text, personId: person.id, minutes, status: 'sent', via: 'whatsapp' });
+    await store.create({ text, personId: person.id, minutes, status: 'sent', via: 'whatsapp', source: 'site' });
     textEl.value = '';
     await refresh();
     toast(`الرسالة جاهزة على واتساب لـ ${person.name} — ${person.role}`);
@@ -532,7 +605,7 @@ async function sendTask(mode) {
     return;
   }
 
-  await store.create({ text, personId: person.id, minutes, status: waiting ? 'waiting' : 'working' });
+  await store.create({ text, personId: person.id, minutes, status: waiting ? 'waiting' : 'working', source: 'site' });
   textEl.value = '';
   await refresh();
   toast(`التاسك راح لـ ${person.name} — ${person.role}`);
@@ -589,7 +662,7 @@ function renderList() {
       <div class="t-top">
         <div class="t-avatar" style="background:${p.color}">${p.name[0]}</div>
         <div class="t-mid">
-          <div class="t-name">${p.name}</div>
+          <div class="t-name">${p.name}${usingBridge && t.source === 'instinct' ? '<span class="t-src">من عندك</span>' : ''}</div>
           <div class="t-role">${p.role}</div>
           <div class="t-text">${escapeHTML(t.text)}</div>
           ${t.result ? `<div class="t-result">النتيجة: ${escapeHTML(t.result.summary || '')}</div>` : ''}
@@ -703,7 +776,14 @@ function updateDynamic() {
 }
 
 async function refresh() {
-  tasks = await store.list();
+  if (usingBridge && !unlocked) return;
+  try {
+    tasks = await store.list();
+  } catch (err) {
+    if (String(err && err.message) === 'bad_code') { relock('السيرفر رفض الكود'); return; }
+    toast('الربط مش راد — جرب تاني');
+    return;
+  }
   // a restored task whose time is up becomes done
   const now = Date.now();
   let changed = false;
@@ -762,6 +842,10 @@ function escapeHTML(s) {
 }
 
 function bindUI() {
+  $('#lockGo').addEventListener('click', () => { submitLock().catch(() => {}); });
+  $('#lockCode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitLock().catch(() => {}); }
+  });
   $('#sendRun').addEventListener('click', () => sendTask('run'));
   $('#sendSim').addEventListener('click', () => sendTask('sim'));
   $('#sendWa').addEventListener('click', () => sendTask('wa'));
@@ -830,6 +914,9 @@ async function onTaskAction(e) {
 (async function boot() {
   buildPeople();
   bindUI();
+  ownerCode = storedCode();
+  unlocked = Boolean(ownerCode);
+  renderLock();
   await refresh();
   layout();
   requestAnimationFrame(step);
