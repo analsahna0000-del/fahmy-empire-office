@@ -143,7 +143,18 @@
 
   <!-- ============ RIGHT PANEL ============ -->
   <aside class="panel">
-    <section class="card composer">
+    <section class="card lock" id="lock">
+      <div class="card-head"><h2 id="lockTitle">اعمل كود ٤ أرقام</h2></div>
+      <p class="lock-note" id="lockNote">المكتب مفتوح لأي حد عنده اللينك، لكن التاسكات والنتايج بتاعتك لوحدك. الكود ده بيتخزن على الجهاز ده.</p>
+      <div class="lock-row">
+        <input id="lockCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="٤ أرقام" aria-label="كود المالك">
+        <button class="send" id="lockGo">احفظ وافتح</button>
+      </div>
+      <p class="lock-err" id="lockErr"></p>
+      <p class="lock-bridge" id="lockBridge"></p>
+    </section>
+
+    <section class="card composer" id="composerCard" hidden>
       <div class="card-head"><h2>تاسك جديد</h2></div>
       <textarea id="taskText" rows="3" placeholder="اكتب التاسك... مثال: تصميم ٣ بوستات لعرض الجمعة"></textarea>
       <div class="selects">
@@ -169,7 +180,7 @@
       <button class="wa-link" id="sendWa">أو ابعت التاسك على واتساب</button>
     </section>
 
-    <section class="card tasks">
+    <section class="card tasks" id="tasksCard" hidden>
       <div class="card-head">
         <h2>التاسكات <span class="badge" id="taskCount">٠</span></h2>
         <button class="link" id="clearDone">امسح اللي خلص</button>
