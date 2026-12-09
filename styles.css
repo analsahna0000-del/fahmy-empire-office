@@ -386,6 +386,7 @@ button{cursor:pointer}
 .t-mid{flex:1; min-width:0}
 .t-name{font-size:10px; font-weight:700; line-height:1.3}
 .t-role{font-size:8px; color:#A49C93; line-height:1.3}
+.t-src{display:inline-block; margin-inline-start:4px; padding:1px 4px; border-radius:4px; background:#EFE7DC; color:#8A7F72; font-size:7px; font-weight:700; vertical-align:1px}
 .t-text{font-size:9.5px; line-height:1.5; color:#3A342E; margin-top:2px}
 .t-bar{height:3.5px; background:#EFEBE4; border-radius:999px; margin-top:6px; overflow:hidden}
 .t-bar i{display:block; height:100%; background:#D9A520; border-radius:999px; transition:width .6s linear}
@@ -479,4 +480,19 @@ button{cursor:pointer}
   .p-bubble{font-size:7.5px; top:-56px}
   .p-shadow{width:40px; height:14px}
   .toast{bottom:10px; font-size:9px}
-             }
+}
+
+/* ---------- owner lock ---------- */
+[hidden]{display:none!important}
+.lock{display:flex; flex-direction:column; gap:8px}
+.lock-note{font-size:9.5px; line-height:1.75; color:#6B6259; margin:0}
+.lock-row{display:flex; gap:6px; align-items:center; margin-top:2px}
+.lock-row input{
+  flex:1; min-width:0; border:1px solid #E7E1D8; border-radius:9px;
+  padding:8px 10px; font-family:inherit; font-size:15px; letter-spacing:7px;
+  text-align:center; color:#131215; background:#FDFCFA; direction:ltr;
+}
+.lock-row input:focus{outline:none; border-color:#D9A520; box-shadow:0 0 0 3px rgba(217,165,32,.16)}
+.lock-row .send{flex:none; width:auto; padding:0 16px; height:36px; font-size:10.5px}
+.lock-err{font-size:9px; color:#C0392B; min-height:11px; margin:0}
+.lock-bridge{font-size:8.5px; color:#A49C93; line-height:1.6; margin:0}
