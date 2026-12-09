@@ -13,8 +13,8 @@
 const CONFIG = {
   /* The sheet bridge. Fill these two in and the site switches from the
      local store to the Apps Script endpoint - one line each, no other change. */
-  bridgeUrl: '',
-  bridgeToken: '',
+  bridgeUrl: 'https://script.google.com/macros/s/AKfycbyVjL7yUEUA9k_jR4Fwbj2eBuzS7NFaVBX9uooJ1ULxuCz0N3PWtx9iz2pyYAuefsbq/exec',
+  bridgeToken: 'fet-3L-dIIwfUYubWjLLLjhskps_O-T5Oplb',
   storageKey: 'fahmy-empire-tasks-v1',
   /* Instinct's own number, used by the small WhatsApp fallback link. */
   waNumber: '16502846629',
@@ -109,15 +109,43 @@ const knownSource = (id) => ((tasks.find(t => t.id === id) || {}).source) || 'si
 class BridgeTaskStore {
   constructor(url, token) { this.url = url; this.token = token; }
   async _call(action, payload = {}) {
-    const res = await fetch(this.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token: this.token, code: ownerCode, ...payload }),
-    });
-    if (!res.ok) throw new Error('bridge ' + res.status);
-    const data = await res.json();
+    const body = { action, token: this.token, code: ownerCode, ...payload };
+    let data = null;
+    try {
+      const res = await fetch(this.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error('bridge ' + res.status);
+      data = await res.json();
+    } catch (err) {
+      data = await this._jsonp(body);
+    }
     if (data && data.error) throw new Error(data.error);
     return data || {};
+  }
+
+  /* Some networks block the cross-origin POST outright. The endpoint also
+     answers JSONP, so the same call goes out as a script tag instead. */
+  _jsonp(body) {
+    return new Promise((resolve, reject) => {
+      const cb = 'fetCb' + Math.random().toString(36).slice(2, 10);
+      const qs = new URLSearchParams({
+        callback: cb,
+        action: body.action,
+        token: this.token,
+        code: body.code || '',
+        payload: JSON.stringify(body),
+      });
+      const script = document.createElement('script');
+      const finish = () => { try { delete window[cb]; } catch {} script.remove(); };
+      const timer = setTimeout(() => { finish(); reject(new Error('bridge timeout')); }, 12000);
+      window[cb] = data => { clearTimeout(timer); finish(); resolve(data); };
+      script.onerror = () => { clearTimeout(timer); finish(); reject(new Error('bridge blocked')); };
+      script.src = this.url + '?' + qs.toString();
+      document.head.appendChild(script);
+    });
   }
   async list() { return ((await this._call('list')).tasks || []).map(normTask); }
   async create(input) { return normTask((await this._call('create', { task: input })).task, 'site'); }
@@ -233,9 +261,13 @@ function renderLock() {
   const setting = lockIsSetting();
   $('#lockTitle').textContent = setting ? 'اعمل كود ٤ أرقام' : 'دخل الكود';
   $('#lockGo').textContent = setting ? 'احفظ وافتح' : 'افتح';
-  $('#lockNote').textContent = setting
-    ? 'المكتب مفتوح لأي حد عنده اللينك، لكن التاسكات والنتايج بتاعتك لوحدك. الكود ده بيتخزن على الجهاز ده.'
-    : 'التاسكات مقفولة. دخل الكود اللي عملته على الجهاز ده.';
+  $('#lockNote').textContent = usingBridge
+    ? (setting
+        ? 'التاسكات محمية بكود ٤ أرقام. اكتب نفس الكود اللي محدد في Apps Script — السيرفر هو اللي بيتأكد منه.'
+        : 'التاسكات مقفولة. اكتب الكود بتاعك.')
+    : (setting
+        ? 'المكتب مفتوح لأي حد عنده اللينك، لكن التاسكات والنتايج بتاعتك لوحدك. الكود ده بيتخزن على الجهاز ده.'
+        : 'التاسكات مقفولة. دخل الكود اللي عملته على الجهاز ده.');
   $('#lockBridge').textContent = usingBridge
     ? ''
     : 'الربط لسه مش متوصل — القفل شغال على الجهاز ده بس.';
@@ -252,20 +284,49 @@ function relock(msg) {
   if (msg) $('#lockErr').textContent = msg;
 }
 
+function bridgeMessage(err) {
+  const m = String((err && err.message) || '');
+  if (m === 'passcode_not_set') return 'الكود لسه ما اتحددش. افتح Apps Script وحدد الكود بتاعك في المحرر، وبعدها اكتب نفس الأربع أرقام هنا.';
+  if (m === 'bad_passcode' || m === 'bad_code') return 'الكود مش صح';
+  if (m === 'too_many_attempts') return 'محاولات كتير — استنى شوية وجرب تاني';
+  if (m === 'bridge timeout' || m === 'bridge blocked') return 'مش قادر أوصل للسيرفر — جرب تاني';
+  if (/^bridge \d+/.test(m)) return 'السيرفر رفض الطلب — جرب تاني';
+  return 'السيرفر مش راد — جرب تاني';
+}
+
+const AUTH_ERRORS = ['passcode_not_set', 'bad_passcode', 'bad_code', 'too_many_attempts'];
+
 async function submitLock() {
   const code = $('#lockCode').value
     .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
     .replace(/[^0-9]/g, '')
     .slice(0, 4);
   if (code.length !== 4) { $('#lockErr').textContent = '٤ أرقام بالظبط'; return; }
-  if (lockIsSetting()) saveCode(code);
-  else if (code !== storedCode()) { $('#lockErr').textContent = 'الكود مش صح'; return; }
+
+  const before = ownerCode;
   ownerCode = code;
-  unlocked = true;
-  $('#lockCode').value = '';
   $('#lockErr').textContent = '';
-  renderLock();
-  await refresh();
+  $('#lockGo').disabled = true;
+  try {
+    if (usingBridge) {
+      await store.list();            // the sheet is the one that decides
+    } else if (!lockIsSetting() && code !== storedCode()) {
+      ownerCode = before;
+      $('#lockErr').textContent = 'الكود مش صح';
+      return;
+    }
+    saveCode(code);
+    unlocked = true;
+    $('#lockCode').value = '';
+    renderLock();
+    await refresh();
+  } catch (err) {
+    ownerCode = before;
+    if (String(err && err.message) === 'passcode_not_set') saveCode(code);
+    $('#lockErr').textContent = bridgeMessage(err);
+  } finally {
+    $('#lockGo').disabled = false;
+  }
 }
 
 const stageEl = $('.stage');
@@ -588,7 +649,8 @@ async function sendTask(mode) {
       toast(`التاسك اتبعت للتنفيذ — ${person.name}، ${person.role}`);
       if (p) { goTo(p, p.home); say(p, 'مستني النتيجة'); }
     } catch (err) {
-      if (String(err && err.message) === 'bad_code') relock('السيرفر رفض الكود');
+      const m = String((err && err.message) || '');
+      if (AUTH_ERRORS.includes(m)) relock(bridgeMessage(err));
       else toast('الربط رفض التاسك — جرب تاني');
     }
     return;
@@ -780,7 +842,8 @@ async function refresh() {
   try {
     tasks = await store.list();
   } catch (err) {
-    if (String(err && err.message) === 'bad_code') { relock('السيرفر رفض الكود'); return; }
+    const m = String((err && err.message) || '');
+    if (AUTH_ERRORS.includes(m)) { relock(bridgeMessage(err)); return; }
     toast('الربط مش راد — جرب تاني');
     return;
   }
